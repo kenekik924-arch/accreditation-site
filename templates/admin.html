@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Админ удирдлага · CS Итгэмжлэл</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #f6f7fb;
+            color: #1f2937;
+        }
+        .navbar-brand { font-weight: 700; }
+        .login-wrap {
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            border: 0;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(16,24,40,0.08);
+        }
+        .login-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: #fff;
+            border-radius: 14px 14px 0 0;
+            padding: 28px;
+            text-align: center;
+        }
+        .post-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            background: #fff;
+            transition: box-shadow .15s;
+        }
+        .post-card:hover { box-shadow: 0 6px 16px rgba(16,24,40,0.08); }
+        .post-meta { color: #6b7280; font-size: 13px; }
+        .post-content { white-space: pre-wrap; color: #374151; }
+        .section-title { font-weight: 700; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">🎓 CS Итгэмжлэл</a>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <span id="userBadge" class="badge bg-success d-none">admin</span>
+                <a class="btn btn-outline-light btn-sm" href="/">← Нүүр</a>
+                <button id="logoutBtn" class="btn btn-outline-warning btn-sm d-none">Гарах</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 1080;">
+        <div id="toast" class="toast align-items-center text-white bg-dark border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body" id="toastBody"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login view -->
+    <section id="loginView" class="login-wrap container">
+        <div class="login-card card">
+            <div class="login-header">
+                <h3 class="mb-1">Админ нэвтрэх</h3>
+                <small>Системийн удирдлагын хэсэг</small>
+            </div>
+            <div class="card-body p-4">
+                <form id="loginForm" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label">Хэрэглэгчийн нэр</label>
+                        <input id="loginUser" type="text" class="form-control" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Нууц үг</label>
+                        <input id="loginPass" type="password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Админ код</label>
+                        <input id="loginCode" type="password" class="form-control" inputmode="numeric" required>
+                    </div>
+                    <div id="loginError" class="alert alert-danger py-2 d-none" role="alert"></div>
+                    <button type="submit" id="loginBtn" class="btn btn-primary w-100">Нэвтрэх</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admin view -->
+    <main id="adminView" class="container my-4 d-none">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <h2 class="section-title h4 mb-0">Админ удирдлага</h2>
+                <small class="text-muted">Мэдээ бүрийг үүсгэх, засах, устгах</small>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Create form -->
+            <div class="col-lg-5">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Шинэ мэдээ нэмэх</h5>
+                        <form id="postForm" novalidate>
+                            <div class="mb-3">
+                                <label class="form-label">Гарчиг</label>
+                                <input id="title" type="text" class="form-control" maxlength="255" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Агуулга</label>
+                                <textarea id="content" class="form-control" rows="5" required></textarea>
+                            </div>
+                            <button type="submit" id="submitBtn" class="btn btn-primary w-100">Нийтлэх</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- List -->
+            <div class="col-lg-7">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h5 class="section-title mb-0">Мэдээний жагсаалт</h5>
+                    <span id="postsCount" class="badge bg-primary-subtle text-primary-emphasis rounded-pill">0</span>
+                </div>
+
+                <div id="loading" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+
+                <div id="empty" class="alert alert-light text-center d-none">
+                    <div style="font-size: 32px;">📝</div>
+                    <h6 class="mb-1">Мэдээ алга</h6>
+                    <p class="mb-0 text-muted small">Зүүн талын формоор эхний мэдээг нэмнэ үү.</p>
+                </div>
+
+                <div id="postsList" class="d-flex flex-column gap-3 d-none"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="editForm" class="modal-content" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Мэдээ засах</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editId">
+                    <div class="mb-3">
+                        <label class="form-label">Гарчиг</label>
+                        <input id="editTitle" type="text" class="form-control" maxlength="255" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Агуулга</label>
+                        <textarea id="editContent" class="form-control" rows="5" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Болих</button>
+                    <button type="submit" id="saveEditBtn" class="btn btn-primary">Хадгалах</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/admin.js"></script>
+</body>
+</html>

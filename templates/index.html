@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Мэдээллийн Технологийн Итгэмжлэл</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #f6f7fb;
+            color: #1f2937;
+        }
+        .hero {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: #fff;
+            padding: 64px 0;
+        }
+        .hero h1 { font-weight: 700; letter-spacing: -0.02em; }
+        .hero p { opacity: 0.9; }
+        .navbar-brand { font-weight: 700; letter-spacing: -0.01em; }
+        .post-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            background: #fff;
+            transition: box-shadow .15s, transform .15s;
+            height: 100%;
+        }
+        .post-card:hover {
+            box-shadow: 0 8px 20px rgba(16,24,40,0.08);
+            transform: translateY(-2px);
+        }
+        .post-card .card-title { font-weight: 600; color: #111827; }
+        .post-meta { color: #6b7280; font-size: 13px; }
+        .post-content { white-space: pre-wrap; color: #374151; }
+        .section-title { font-weight: 700; letter-spacing: -0.01em; }
+        footer {
+            background: #111827;
+            color: #d1d5db;
+            padding: 28px 0;
+            margin-top: 60px;
+        }
+        .spinner-wrap { display: flex; justify-content: center; padding: 40px 0; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">🎓 CS Итгэмжлэл</a>
+            <div class="ms-auto">
+                <a class="btn btn-outline-light btn-sm" href="/admin">Админ нэвтрэх</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="container">
+            <h1 class="display-5">Мэдээллийн Технологийн Итгэмжлэл</h1>
+            <p class="lead mb-0">Хөтөлбөрийн итгэмжлэлийн мэдээ, мэдээлэл, шинэчлэлтүүд</p>
+        </div>
+    </header>
+
+    <main class="container my-5">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <h2 class="section-title h4 mb-0">Сүүлийн мэдээ</h2>
+            <span id="postsCount" class="badge bg-primary-subtle text-primary-emphasis rounded-pill">0</span>
+        </div>
+
+        <div id="loading" class="spinner-wrap">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Уншиж байна...</span>
+            </div>
+        </div>
+
+        <div id="empty" class="alert alert-light text-center d-none" role="alert">
+            <div style="font-size: 36px;">📭</div>
+            <h5 class="mt-2 mb-1">Одоогоор мэдээ алга</h5>
+            <p class="mb-0 text-muted">Админ шинэ мэдээ нэмсний дараа эндээс харагдах болно.</p>
+        </div>
+
+        <div id="postsList" class="row g-4 d-none"></div>
+    </main>
+
+    <footer>
+        <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>© <span id="year"></span> CS Accreditation</div>
+            <div class="small">Flask · MySQL · Docker</div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+        function formatDate(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            return isNaN(d.getTime()) ? '' : d.toLocaleString('mn-MN', {
+                dateStyle: 'medium', timeStyle: 'short'
+            });
+        }
+
+        async function loadPosts() {
+            const loading = document.getElementById('loading');
+            const empty   = document.getElementById('empty');
+            const list    = document.getElementById('postsList');
+            const count   = document.getElementById('postsCount');
+
+            loading.classList.remove('d-none');
+            empty.classList.add('d-none');
+            list.classList.add('d-none');
+
+            try {
+                const res = await fetch('/posts');
+                const posts = await res.json();
+                count.textContent = posts.length;
+
+                if (!posts.length) {
+                    empty.classList.remove('d-none');
+                    return;
+                }
+
+                list.innerHTML = posts.map(p => `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="post-card p-4">
+                            <h5 class="card-title mb-1">${escapeHtml(p.title)}</h5>
+                            <div class="post-meta mb-2">${escapeHtml(formatDate(p.created_at))}</div>
+                            <div class="post-content">${escapeHtml(p.content)}</div>
+                        </div>
+                    </div>
+                `).join('');
+                list.classList.remove('d-none');
+            } catch (e) {
+                empty.classList.remove('d-none');
+                empty.querySelector('h5').textContent = 'Алдаа гарлаа';
+                empty.querySelector('p').textContent = e.message;
+            } finally {
+                loading.classList.add('d-none');
+            }
+        }
+
+        loadPosts();
+    </script>
+</body>
+</html>

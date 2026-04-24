@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+env/
+
+# Docker
+mysql_data/
+
+# IDE
+.vscode/
+.idea/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+*.Identifier
+desktop.ini
+
+# Env
+.env
+*.env
+
+# Misc
+New folder/
+*.log
